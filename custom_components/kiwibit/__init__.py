@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
+from . import cache
 from .api import KiwibitApi
 from .archive import KiwibitArchive, archive_store
 from .clip_view import KiwibitArchiveView, KiwibitBirdView, KiwibitClipView
@@ -46,7 +47,7 @@ CARD_URLS = [f"{CARD_DIR_URL}/{name}.js?v={_VERSION}" for name in ("kiwibit-even
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.CAMERA, Platform.EVENT, Platform.SENSOR]
 
-# How often the age and size limits of the archive are applied, besides after each new recording.
+# How often the age and size limits of the archive and the cache are applied, besides after each new file.
 PRUNE_INTERVAL = timedelta(hours=1)
 
 
@@ -65,6 +66,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop_relay)
     async_setup_websocket(hass)
+
+    async def _prune_cache(_now: datetime | None = None) -> None:
+        await hass.async_add_executor_job(cache.prune, hass)
+
+    await _prune_cache()
+    async_track_time_interval(hass, _prune_cache, PRUNE_INTERVAL, cancel_on_shutdown=True)
     await hass.http.async_register_static_paths([
         StaticPathConfig(CARD_DIR_URL, str(Path(__file__).parent / "frontend"), cache_headers=False),
     ])
@@ -137,3 +144,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: KiwibitConfigEntry) -> 
     """Forget the account. The recordings in <config>/kiwibit stay: only the user deletes those."""
     await battery_store(hass, entry.entry_id).async_remove()
     await archive_store(hass, entry.entry_id).async_remove()
+    await hass.async_add_executor_job(cache.clear, hass)

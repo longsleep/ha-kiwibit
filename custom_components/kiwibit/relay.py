@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 from functools import partial
+from ipaddress import ip_address
 import json
 import logging
 from pathlib import Path
@@ -41,7 +42,7 @@ RELAY_KEY = f"{DOMAIN}_relay"
 API_PORT = 11987
 RTSP_PORT = 18574
 WEBRTC_PORT = 18575
-STUN = "stun:stun.l.google.com:19302"
+STUN = "stun:stun.home-assistant.io:3478"  # the one Home Assistant's own live view uses
 # Camera candidates arrive after the answer: wait for them before answering go2rtc.
 CANDIDATE_WAIT_S = 2.5
 CANDIDATE_QUIET_S = 0.8
@@ -360,7 +361,7 @@ class LiveRecorder:
 
 
 class KiwibitWhepView(HomeAssistantView):
-    """WHEP endpoint for our go2rtc only (secret key in the URL, localhost)."""
+    """WHEP endpoint for our go2rtc only: secret key in the URL, connections from this host."""
 
     url = "/api/kiwibit/whep/{key}/{entry_id}/{serial}"
     name = "api:kiwibit:whep"
@@ -370,9 +371,14 @@ class KiwibitWhepView(HomeAssistantView):
         self.hass = hass
         self.relay = relay
 
-    async def post(self, request: web.Request, key: str, entry_id: str, serial: str) -> web.Response:
-        if not secrets.compare_digest(key, self.relay.key):
+    def _check(self, request: web.Request, key: str) -> None:
+        # compare_digest takes only ASCII text, hence the bytes.
+        known = secrets.compare_digest(key.encode(errors="replace"), self.relay.key.encode())
+        if not known or not request.remote or not ip_address(request.remote).is_loopback:
             raise web.HTTPForbidden
+
+    async def post(self, request: web.Request, key: str, entry_id: str, serial: str) -> web.Response:
+        self._check(request, key)
         entry = self.hass.config_entries.async_get_entry(entry_id)
         coord = getattr(entry, "runtime_data", None) if entry and entry.domain == DOMAIN else None
         cam = (getattr(coord, "data", None) or {}).get(serial)
@@ -401,8 +407,9 @@ class KiwibitWhepView(HomeAssistantView):
             answer = to_go2rtc_answer(await link.negotiate(to_camera_offer(offer)), offer)
         except (CameraError, aiohttp.ClientError, TimeoutError) as err:
             await self.relay.close_link(serial)
-            _LOGGER.debug("Relay link %s failed: %s", serial[-6:], err)
-            raise web.HTTPBadGateway(text=str(err)) from err
+            reason = redact(str(err))
+            _LOGGER.debug("Relay link %s failed: %s", serial[-6:], reason)
+            raise web.HTTPBadGateway(text=reason) from err
         deadline = time.monotonic() + (0 if "a=candidate:" in answer else CANDIDATE_WAIT_S)
         while time.monotonic() < deadline:
             last.clear()
@@ -418,8 +425,7 @@ class KiwibitWhepView(HomeAssistantView):
         )
 
     async def delete(self, request: web.Request, key: str, entry_id: str, serial: str) -> web.Response:
-        if not secrets.compare_digest(key, self.relay.key):
-            raise web.HTTPForbidden
+        self._check(request, key)
         await self.relay.close_link(serial)
         return web.Response(status=200)
 

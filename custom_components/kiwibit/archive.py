@@ -15,6 +15,7 @@ from datetime import datetime
 import json
 import logging
 from pathlib import Path
+import re
 import time
 
 import aiohttp
@@ -23,11 +24,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
+from . import cache
 from .bird_image import async_bird_image, keyshot
+from .cloud_media import async_download, async_video_to_file
 from .const import DOMAIN
 from .coordinator import bird_info, ts_seconds
 from .events import event_tags, event_type
-from .transcode import async_ffmpeg_to_file, redact
+from .transcode import redact
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -260,6 +263,7 @@ class KiwibitArchive:
                         part.unlink()
                 except OSError as err:  # also a recording that was finished just now
                     _LOGGER.debug("Archive: %s not cleaned up: %s", part.name, err)
+            cache.forget(self.hass, removed)
             return removed
 
         removed = await self.hass.async_add_executor_job(remove)
@@ -301,22 +305,18 @@ class KiwibitArchive:
         if start <= self._full_until:  # the archive filled up while this one was queued
             return
         kind = event_type(ev)
-        base = f"{_stamp(start)}_{serial[-6:]}_{kind}_{trace[-8:]}"
+        # Serial number and id come from the cloud: nothing but plain characters in a file name.
+        base = re.sub(r"[^A-Za-z0-9_-]", "_", f"{_stamp(start)}_{serial[-6:]}_{kind}_{trace[-8:]}")
         video = f"{base}.mp4"
-        await async_ffmpeg_to_file(
-            self.hass, ["-i", ev["videoUrl"], "-c", "copy", "-movflags", "+faststart", "-f", "mp4"],
-            self.dir / video, FFMPEG_TIMEOUT_S,
-        )
+        await async_video_to_file(self.hass, ev["videoUrl"], self.dir / video, FFMPEG_TIMEOUT_S)
         image = None
         if ev.get("imageUrl"):
             try:
-                async with self._session.get(ev["imageUrl"], timeout=aiohttp.ClientTimeout(total=30)) as resp:
-                    resp.raise_for_status()
-                    data = await resp.read()
+                data = await async_download(self._session, ev["imageUrl"], 30)
                 await self.hass.async_add_executor_job((self.dir / f"{base}.jpg").write_bytes, data)
                 image = f"{base}.jpg"
             except (aiohttp.ClientError, TimeoutError, OSError) as err:
-                _LOGGER.debug("Archive: no thumbnail for %s: %s", trace, err)
+                _LOGGER.debug("Archive: no thumbnail for %s: %s", trace, redact(str(err)))
         period = ev.get("period")
         self.clips[trace] = ArchivedClip(
             trace, serial, start, kind, event_tags(ev),

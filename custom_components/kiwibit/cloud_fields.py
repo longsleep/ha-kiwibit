@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
+import json
 import re
 from typing import Any
 
@@ -20,10 +21,19 @@ from homeassistant.core import callback
 from .coordinator import CameraData, KiwibitConfigEntry, ts_seconds
 from .entity import KiwibitEntity
 
-# Account data of the owner, and ids that say nothing about the camera. Never shown.
+# Account data of the owner, and ids that say nothing about the camera. Never shown, at any depth.
 PRIVATE = {
     "adminEmail", "adminId", "adminName", "adminPhone", "userId", "customerId", "homeId", "homeName", "locationId",
+    "userName", "nickName", "networkName", "serialNumber", "userSn",
 }
+# The fields differ by model: names and values that give away private data in fields nobody has seen yet.
+PRIVATE_PARENTS = {"owner", "admin", "user", "account"}
+PRIVATE_WORDS = {
+    "email", "mail", "phone", "password", "token", "secret", "credential", "ssid", "ip", "mac", "address",
+    "latitude", "longitude",
+}
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+MAC = re.compile(r"\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b", re.IGNORECASE)
 # Already a sensor of its own, or part of the device entry.
 COVERED = {
     "batteryLevel", "isCharging", "awake", "online", "signalStrength", "ip", "networkName", "firmwareId",
@@ -58,6 +68,33 @@ def slug(path: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
+def is_private(path: str, value: Any) -> bool:
+    """Whether a plain value of the cloud data belongs to the owner or the network rather than to the camera."""
+    *parents, name = path.split(".")
+    if name in PRIVATE or PRIVATE.intersection(parents) or PRIVATE_PARENTS.intersection(parents):
+        return True
+    if isinstance(value, bool) or value in (0, 1):  # a switch or a "supports e-mail" flag
+        return False
+    if PRIVATE_WORDS.intersection(slug(name).split("_")):
+        return True
+    if not isinstance(value, str):
+        return False
+    if value[:1] in ("{", "["):  # JSON as text would be shown whole
+        try:
+            return _holds_private(json.loads(value), name)
+        except ValueError:
+            pass
+    return bool(EMAIL.search(value) or MAC.search(value))
+
+
+def _holds_private(data: Any, path: str) -> bool:
+    if isinstance(data, dict):
+        return any(_holds_private(value, f"{path}.{key}") for key, value in data.items())
+    if isinstance(data, list):
+        return any(_holds_private(value, path) for value in data)
+    return is_private(path, data)
+
+
 def flatten(data: Any, path: str = "") -> Iterator[tuple[str, Any]]:
     """(path, plain value) of nested cloud data; lists become text or, for objects, their number."""
     if isinstance(data, dict):
@@ -77,7 +114,7 @@ def cloud_values(cam: CameraData) -> dict[tuple[str, str], Any]:
     out: dict[tuple[str, str], Any] = {}
     for source, data in (("device", device), ("setting", cam.settings), ("support", support), ("birds", cam.bird_summary)):
         for path, value in flatten(data):
-            if path in PRIVATE or path in COVERED:
+            if path in COVERED or is_private(path, value):
                 continue
             out[source, path] = value
     return out

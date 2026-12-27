@@ -212,6 +212,8 @@ async def async_setup_entry(
 
 class KiwibitSensor(KiwibitEntity, SensorEntity):
     entity_description: KiwibitSensorDescription
+    # Signed links that open without a login: for automations, not for the history.
+    _unrecorded_attributes = frozenset({"image_url", "video_url"})
 
     def __init__(self, coordinator, serial: str, description: KiwibitSensorDescription) -> None:
         super().__init__(coordinator, serial, description.key)

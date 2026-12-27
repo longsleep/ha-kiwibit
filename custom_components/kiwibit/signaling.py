@@ -227,9 +227,9 @@ class CameraLink:
         parsed = urlparse(server if "://" in server else f"wss://{server}")
         if not parsed.hostname or not data.get("websocketPath"):
             raise CameraError("ticket without signaling server")
-        secure = parsed.scheme not in ("ws", "http")
-        port = data.get("signalPort") or parsed.port or (443 if secure else 80)
-        url = f"{'wss' if secure else 'ws'}://{parsed.hostname}:{port}{data['websocketPath']}"
+        if parsed.scheme not in ("wss", "https"):  # the access token goes over this connection
+            raise CameraError("the cloud named a signaling server without encryption")
+        url = f"wss://{parsed.hostname}:{data.get('signalPort') or parsed.port or 443}{data['websocketPath']}"
         if self._closed:
             raise CameraError("session closed")
         self._log("connecting %s", urlparse(url).hostname)

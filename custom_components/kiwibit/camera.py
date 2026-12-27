@@ -29,6 +29,7 @@ except ImportError:  # Home Assistant without two-way audio support
 
 from .const import DATA_CHANNEL, LIVE_MAX_S, recorded_types
 from .bird_image import keyshot
+from .cloud_media import async_download
 from .coordinator import KiwibitConfigEntry, KiwibitCoordinator, bird_info
 from .entity import KiwibitEntity
 from .relay import RELAY_KEY, BrowserSession, LiveRecorder, offer_wants_talk
@@ -52,6 +53,8 @@ class KiwibitCamera(KiwibitEntity, Camera):
 
     _attr_name = None
     _attr_supported_features = CameraEntityFeature.STREAM
+    # A signed link that plays without a login: for automations, not for the history.
+    _unrecorded_attributes = frozenset({"last_event_video"})
 
     def __init__(self, coordinator: KiwibitCoordinator, serial: str) -> None:
         KiwibitEntity.__init__(self, coordinator, serial, "camera")
@@ -87,12 +90,10 @@ class KiwibitCamera(KiwibitEntity, Camera):
             return self._image
         if url != self._image_url or self._image is None:
             try:
-                async with self.coordinator.api.session.get(url, timeout=aiohttp.ClientTimeout(total=20)) as resp:
-                    resp.raise_for_status()
-                    self._image = await resp.read()
-                    self._image_url = url
+                self._image = await async_download(self.coordinator.api.session, url, 20)
+                self._image_url = url
             except (aiohttp.ClientError, TimeoutError) as err:
-                _LOGGER.debug("Snapshot download failed: %s", err)
+                _LOGGER.debug("Snapshot download failed: %s", redact(str(err)))
         return self._image
 
     # --- WebRTC --------------------------------------------------------------
@@ -156,12 +157,13 @@ class KiwibitCamera(KiwibitEntity, Camera):
             if link.closed or session_id not in self._links:
                 _LOGGER.debug("Live session %s ended before it started", session_id)
                 return
-            _LOGGER.warning("Live view of %s failed: %s", self.name or self.serial, err)
-            send_message(WebRTCError("kiwibit_live_failed", str(err)))
+            reason = redact(str(err))
+            _LOGGER.warning("Live view of %s failed: %s", self.name or self.serial, reason)
+            send_message(WebRTCError("kiwibit_live_failed", reason))
             self.close_webrtc_session(session_id)
         except Exception as err:
             _LOGGER.exception("Unexpected live view error")
-            send_message(WebRTCError("kiwibit_live_failed", repr(err)))
+            send_message(WebRTCError("kiwibit_live_failed", redact(repr(err))))
             self.close_webrtc_session(session_id)
 
     async def _send_pending(self, session_id: str, send: Callable[[RTCIceCandidateInit], Awaitable[None]]) -> None:

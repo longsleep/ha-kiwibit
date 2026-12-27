@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from .access import may_see
 from .clips import SIGN_TTL, async_list_clips
 from .const import DOMAIN
 from .share import ShareError, async_prepare, share_name, share_url
@@ -59,6 +60,9 @@ async def ws_share(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         archive = entry.runtime_data.archive
         if archive is None or not (clip := archive.clips.get(msg["clip"])):
             continue
+        if not may_see(hass, connection.user, clip.serial):
+            connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "no access to this camera")
+            return
         try:
             path = await async_prepare(hass, archive, clip)
         except ShareError as err:
@@ -128,7 +132,7 @@ async def ws_events(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         coord = entry.runtime_data
         for serial, cam in (coord.data or {}).items():
-            if msg.get("serial") and msg["serial"] != serial:
+            if (msg.get("serial") and msg["serial"] != serial) or not may_see(hass, connection.user, serial):
                 continue
             for clip in await async_list_clips(hass, coord, entry.entry_id, serial):
                 if (start is not None and clip.ts < start) or (end is not None and clip.ts >= end):

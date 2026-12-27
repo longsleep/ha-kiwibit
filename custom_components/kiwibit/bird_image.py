@@ -12,6 +12,8 @@ import aiohttp
 
 from homeassistant.core import HomeAssistant
 
+from .cloud_media import async_download
+
 MAX_SIZE = (960, 540)
 
 
@@ -55,7 +57,5 @@ async def async_bird_image(hass: HomeAssistant, session: aiohttp.ClientSession, 
     """Download and crop the bird picture of an event."""
     if not (shot := keyshot(ev)):
         return None
-    async with session.get(shot[0], timeout=aiohttp.ClientTimeout(total=30)) as resp:
-        resp.raise_for_status()
-        data = await resp.read()
+    data = await async_download(session, shot[0], 30)
     return await hass.async_add_executor_job(crop, data, shot[1], shot[2])

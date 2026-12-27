@@ -135,8 +135,11 @@ class KiwibitApi:
             json=body,
             headers=headers,
             timeout=aiohttp.ClientTimeout(total=20),
+            allow_redirects=False,  # a followed redirect would hand the password or token to the other address
         ) as resp:
             resp.raise_for_status()
+            if resp.status >= 300:
+                raise KiwibitError(resp.status, "redirect refused", path)
             return await resp.json(content_type=None)
 
     async def _replace_token(self, token: str | None) -> None:
@@ -297,6 +300,10 @@ class KiwibitApi:
         for memory in (self._bird_images, self._bird_tries):
             while len(memory) > 1000:
                 memory.pop(next(iter(memory)))
+
+    def recent(self, trace_id: str) -> dict:
+        """A library item as last read, without asking the cloud."""
+        return self._recent.get(trace_id, {})
 
     async def event(self, trace_id: str) -> dict:
         """One library item by traceId, with freshly signed image/video URLs when possible."""

@@ -162,7 +162,21 @@ The cards speak English and German, following the user's Home Assistant language
 - **Live view needs H.265 over WebRTC** in the browser or app showing it.
 - **Battery.** Live view wakes the camera, and so does the live card with `auto: true`.
 - **Small hosts.** The copy for sharing, and for devices that cannot play the original, is re-encoded. That can take
-  much longer on a Raspberry Pi than on a desktop.
+  much longer on a Raspberry Pi than on a desktop. Only one copy is made at a time.
+
+## Security and privacy
+
+- **Password.** Home Assistant stores it unencrypted in `/config/.storage`, as it does for its other integrations.
+  Use a separate Kiwibit account with a password of its own and only the feeder shared to it, and encrypt your
+  backups. The password goes to `api-eu.kiwibit.com` or `api-us.kiwibit.com` only, over HTTPS.
+- **Recordings** are open to every Home Assistant user who may see the camera entity; without special permissions
+  that is every user. They are part of backups, as is everything in `/config`.
+- **Links to the cloud.** The attributes `image_url`, `video_url` and `last_event_video` hold signed links that open
+  without a login until the cloud lets them expire. They are there for automations, and Home Assistant does not
+  write them to its history. Do not pass them on.
+- **Copies** made for playing and sharing are in `/config/.cache/kiwibit`, outside the backups, for a day at most.
+- **Live view** connects the browser with the camera, directly or through a relay server of the cloud. While Home
+  Assistant records one, other programs on its host can watch it too.
 
 ## Removing
 
@@ -178,7 +192,8 @@ logger:
 ```
 
 *Download diagnostics* on the integration or device page gives the raw cloud payloads, with credentials, tokens,
-addresses and media URLs redacted.
+addresses and media URLs redacted. The fields differ by model: look through the file, and through any log, before
+you publish it.
 
 ## Acknowledgements
 

@@ -10,7 +10,6 @@ import asyncio
 import logging
 from pathlib import Path
 import re
-import tempfile
 
 from aiohttp import web
 
@@ -18,6 +17,8 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from . import cache
+from .access import check_request
 from .archive import ArchivedClip, KiwibitArchive
 from .const import DOMAIN
 from .events import type_label
@@ -25,12 +26,12 @@ from .transcode import FfmpegError, FfmpegMissing, FfmpegTimeout, async_ffmpeg_t
 
 _LOGGER = logging.getLogger(__name__)
 
-SHARE_DIR = Path(tempfile.gettempdir()) / "kiwibit_share"
-SHARE_MAX = 10
 TIMEOUT = 600  # a small computer needs a while for 4K
 _SAFE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 _locks: dict[str, asyncio.Lock] = {}
+# Encoding takes all the processor it gets: one copy after the other.
+_encoder = asyncio.Lock()
 
 
 class ShareError(Exception):
@@ -52,20 +53,21 @@ async def async_prepare(hass: HomeAssistant, archive: KiwibitArchive, clip: Arch
     """Make the copy, or reuse the one made before."""
     if not _SAFE.match(clip.trace_id) or not clip.video:
         raise ShareError("recording not available")
-    source, target = archive.path(clip.video), SHARE_DIR / f"{clip.trace_id}.mp4"
+    source, target = archive.path(clip.video), cache.cache_file(hass, cache.SHARE, clip.trace_id)
     async with _locks.setdefault(clip.trace_id, asyncio.Lock()):
         if await hass.async_add_executor_job(target.is_file):
             return target
         if not await hass.async_add_executor_job(source.is_file):
             raise ShareError("recording not available")
-        await hass.async_add_executor_job(lambda: SHARE_DIR.mkdir(parents=True, exist_ok=True))
+        await hass.async_add_executor_job(cache.make_dir, target)
         try:
-            await async_ffmpeg_to_file(hass, [
-                "-i", str(source), "-map", "0:v:0", "-map", "0:a:0?",
-                "-vf", "scale=-2:'min(720,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25",
-                "-maxrate", "1500k", "-bufsize", "3000k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
-                "-movflags", "+faststart", "-f", "mp4",
-            ], target, TIMEOUT)
+            async with _encoder:
+                await async_ffmpeg_to_file(hass, [
+                    "-i", str(source), "-map", "0:v:0", "-map", "0:a:0?",
+                    "-vf", "scale=-2:'min(720,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25",
+                    "-maxrate", "1500k", "-bufsize", "3000k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+                    "-movflags", "+faststart", "-f", "mp4",
+                ], target, TIMEOUT)
         except FfmpegMissing as err:
             raise ShareError(str(err)) from err
         except FfmpegTimeout as err:
@@ -74,13 +76,7 @@ async def async_prepare(hass: HomeAssistant, archive: KiwibitArchive, clip: Arch
             _LOGGER.warning("Copy of %s failed: %s", clip.trace_id, err)
             raise ShareError("converting the video failed") from err
 
-        def prune() -> None:
-            old = sorted((p for p in SHARE_DIR.glob("*.mp4") if not p.name.endswith(".part.mp4")),
-                         key=lambda p: p.stat().st_mtime, reverse=True)
-            for path in old[SHARE_MAX:]:
-                path.unlink(missing_ok=True)
-
-        await hass.async_add_executor_job(prune)
+        await hass.async_add_executor_job(cache.prune, hass)
     return target
 
 
@@ -101,6 +97,7 @@ class KiwibitShareView(HomeAssistantView):
         archive = getattr(getattr(entry, "runtime_data", None), "archive", None)
         if entry is None or entry.domain != DOMAIN or archive is None or not (clip := archive.clips.get(trace_id)):
             raise web.HTTPNotFound
+        check_request(self.hass, request, clip.serial)
         try:
             path = await async_prepare(self.hass, archive, clip)
         except ShareError as err:

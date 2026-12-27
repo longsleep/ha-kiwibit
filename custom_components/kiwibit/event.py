@@ -29,6 +29,8 @@ class KiwibitEvent(KiwibitEntity, EventEntity):
 
     _attr_translation_key = "activity"
     _attr_event_types = EVENT_TYPES
+    # Signed links that open without a login: for automations, not for the history.
+    _unrecorded_attributes = frozenset({"image_url", "video_url"})
 
     def __init__(self, coordinator: KiwibitCoordinator, serial: str) -> None:
         super().__init__(coordinator, serial, "event")

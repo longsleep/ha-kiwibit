@@ -11,7 +11,6 @@ import asyncio
 import logging
 from pathlib import Path
 import re
-import tempfile
 
 import aiohttp
 from aiohttp import web
@@ -19,16 +18,18 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
+from . import cache
+from .access import check_request
 from .api import KiwibitError
 from .bird_image import async_bird_image
+from .cloud_media import UnsafeLink, async_video_to_file
 from .const import DOMAIN
-from .transcode import FfmpegError, FfmpegMissing, FfmpegTimeout, async_ffmpeg_to_file, redact
+from .transcode import FfmpegError, FfmpegMissing, FfmpegTimeout, redact
 
 _LOGGER = logging.getLogger(__name__)
 
 URL = "/api/kiwibit/clip/{entry_id}/{trace_id}.mp4"
-CACHE_DIR = Path(tempfile.gettempdir()) / "kiwibit_clips"
-CACHE_MAX = 30
+MAX_REMUXES = 2  # at the same time
 _SAFE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
@@ -65,6 +66,11 @@ class KiwibitBirdView(HomeAssistantView):
         coord = getattr(entry, "runtime_data", None)
         if entry is None or entry.domain != DOMAIN or coord is None:
             raise web.HTTPNotFound
+        try:
+            ev = coord.api.recent(trace_id) or await coord.api.event(trace_id)
+        except (KiwibitError, aiohttp.ClientError, TimeoutError) as err:
+            raise web.HTTPNotFound from err
+        check_request(self.hass, request, ev.get("serialNumber"))
         if trace_id not in self._cache:
             try:
                 data = await async_bird_image(self.hass, coord.api.session, await coord.api.event(trace_id))
@@ -97,18 +103,15 @@ class KiwibitArchiveView(HomeAssistantView):
         archive = getattr(getattr(entry, "runtime_data", None), "archive", None)
         if entry is None or entry.domain != DOMAIN or archive is None:
             raise web.HTTPNotFound
+        clip = next((c for c in archive.clips.values() if name in c.files), None)
+        if clip is None:
+            raise web.HTTPNotFound
+        check_request(self.hass, request, clip.serial)
         path = archive.path(name)
         if not await self.hass.async_add_executor_job(path.is_file):
             raise web.HTTPNotFound
         ctype = "video/mp4" if name.endswith(".mp4") else "image/jpeg"
         return web.FileResponse(path, headers={"Content-Type": ctype, "Cache-Control": "private, max-age=86400"})
-
-
-def _prune() -> None:
-    files = sorted((p for p in CACHE_DIR.glob("*.mp4") if not p.name.endswith(".part.mp4")),
-                   key=lambda p: p.stat().st_mtime, reverse=True)
-    for old in files[CACHE_MAX:]:
-        old.unlink(missing_ok=True)
 
 
 class KiwibitClipView(HomeAssistantView):
@@ -121,6 +124,7 @@ class KiwibitClipView(HomeAssistantView):
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self._locks: dict[str, asyncio.Lock] = {}
+        self._slots = asyncio.Semaphore(MAX_REMUXES)
 
     async def get(self, request: web.Request, entry_id: str, trace_id: str) -> web.StreamResponse:
         if not _SAFE.match(entry_id) or not _SAFE.match(trace_id):
@@ -128,11 +132,17 @@ class KiwibitClipView(HomeAssistantView):
         entry = self.hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or not hasattr(entry, "runtime_data"):
             raise web.HTTPNotFound
-        target = CACHE_DIR / f"{trace_id}.mp4"
-        lock = self._locks.setdefault(trace_id, asyncio.Lock())
-        async with lock:
+        api = entry.runtime_data.api
+        try:
+            ev = api.recent(trace_id) or await api.event(trace_id)
+        except (KiwibitError, aiohttp.ClientError, TimeoutError) as err:
+            raise web.HTTPBadGateway(text=redact(str(err))) from err
+        check_request(self.hass, request, ev.get("serialNumber"))
+        target = cache.cache_file(self.hass, cache.CLIPS, trace_id)
+        async with self._locks.setdefault(trace_id, asyncio.Lock()):
             if not await self.hass.async_add_executor_job(target.is_file):
-                await self._remux(entry.runtime_data.api, trace_id, target)
+                async with self._slots:
+                    await self._remux(api, trace_id, target)
         return web.FileResponse(target, headers={"Content-Type": "video/mp4", "Cache-Control": "private, max-age=3600"})
 
     async def _remux(self, api, trace_id: str, target: Path) -> None:
@@ -143,11 +153,11 @@ class KiwibitClipView(HomeAssistantView):
         url = ev.get("videoUrl")
         if not url:
             raise web.HTTPNotFound(text="no video")
-        await self.hass.async_add_executor_job(lambda: CACHE_DIR.mkdir(parents=True, exist_ok=True))
+        await self.hass.async_add_executor_job(cache.make_dir, target)
         try:
-            await async_ffmpeg_to_file(
-                self.hass, ["-i", url, "-c", "copy", "-movflags", "+faststart", "-f", "mp4"], target, 120,
-            )
+            await async_video_to_file(self.hass, url, target, 120)
+        except UnsafeLink as err:
+            raise web.HTTPBadGateway(text=str(err)) from err
         except FfmpegMissing as err:
             raise web.HTTPNotImplemented(text=str(err)) from err
         except FfmpegTimeout as err:
@@ -155,4 +165,4 @@ class KiwibitClipView(HomeAssistantView):
         except FfmpegError as err:
             _LOGGER.warning("Remux of %s failed: %s", trace_id, err)
             raise web.HTTPBadGateway(text="remux failed") from err
-        await self.hass.async_add_executor_job(_prune)
+        await self.hass.async_add_executor_job(cache.prune, self.hass)

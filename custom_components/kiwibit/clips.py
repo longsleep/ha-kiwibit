@@ -1,0 +1,82 @@
+"""One list of recordings per camera: local archive plus cloud items not downloaded yet."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import timedelta
+import time
+
+import aiohttp
+
+from homeassistant.components.http.auth import async_sign_path
+from homeassistant.core import HomeAssistant
+
+from .api import KiwibitError
+from .bird_image import keyshot
+from .clip_view import archive_url, bird_url, clip_url
+from .coordinator import KiwibitCoordinator, bird_info, ts_seconds
+from .events import event_type, type_label
+
+CLOUD_LIMIT = 60
+SIGN_TTL = timedelta(hours=1)
+
+
+@dataclass
+class Clip:
+    id: str
+    ts: float
+    kind: str
+    duration: float | None
+    archived: bool
+    playable: bool
+    thumbnail: str | None  # ready to use in <img> (signed, or the cloud's own URL)
+    video_path: str | None  # relative path of the MP4 view, not signed yet
+    species: str | None = None
+    locked: bool = False
+
+    def label(self, language: str | None) -> str:
+        return self.species or type_label(self.kind, language)
+
+
+async def async_list_clips(hass: HomeAssistant, coord: KiwibitCoordinator, entry_id: str, serial: str) -> list[Clip]:
+    """Newest first. The cloud is read for the archive period (at most 30 days)."""
+    archive = coord.archive
+    days = archive.days if archive else 7
+    cloud_days = min(days or 30, 30)  # the cloud keeps far less than a long local archive
+    clips: dict[str, Clip] = {}
+    now = int(time.time())
+    try:
+        events = await coord.api.library([serial], start=now - cloud_days * 86400, end=now, limit=CLOUD_LIMIT)
+    except (KiwibitError, aiohttp.ClientError, TimeoutError):
+        events = []  # cloud down: the local archive is still there
+    for ev in events:
+        trace = ev.get("traceId")
+        if not trace:
+            continue
+        period = ev.get("period")
+        clips[trace] = Clip(
+            id=trace,
+            ts=ts_seconds(ev.get("timestamp")) or 0,
+            kind=event_type(ev),
+            duration=float(period) if isinstance(period, (int, float)) else None,
+            archived=False,
+            playable=bool(ev.get("videoUrl")),
+            thumbnail=async_sign_path(hass, bird_url(entry_id, trace), SIGN_TTL) if keyshot(ev) else ev.get("imageUrl"),
+            video_path=clip_url(entry_id, trace) if ev.get("videoUrl") else None,
+            species=(bird_info(ev) or {}).get("name"),
+        )
+    for item in archive.for_camera(serial) if archive else []:
+        clips[item.trace_id] = Clip(
+            id=item.trace_id,
+            ts=item.ts,
+            kind=item.kind,
+            duration=item.period,
+            archived=True,
+            playable=True,
+            thumbnail=async_sign_path(hass, archive_url(entry_id, item.bird or item.image), SIGN_TTL)
+            if item.bird or item.image else None,
+            video_path=archive_url(entry_id, item.video) if item.video else None,
+            species=item.species,
+            locked=item.locked,
+        )
+    return sorted(clips.values(), key=lambda c: c.ts, reverse=True)

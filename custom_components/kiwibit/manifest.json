@@ -1,0 +1,21 @@
+{
+  "domain": "kiwibit",
+  "name": "Kiwibit",
+  "after_dependencies": [
+    "media_source"
+  ],
+  "codeowners": ["@longsleep"],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "websocket_api",
+    "camera",
+    "http"
+  ],
+  "documentation": "https://github.com/longsleep/ha-kiwibit",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/longsleep/ha-kiwibit/issues",
+  "requirements": [],
+  "version": "0.10.1"
+}

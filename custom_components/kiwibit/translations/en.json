@@ -1,0 +1,538 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Use a second Kiwibit account that the feeder is shared with: each login can sign the same account out of the app.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "region": "Cloud region",
+          "country": "Country code",
+          "language": "Language"
+        }
+      },
+      "reauth_confirm": {
+        "description": "Enter the password for {email} again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password",
+      "cannot_connect": "Cannot reach the Kiwibit cloud",
+      "no_devices": "No cameras in this account. Share them from the main account first."
+    },
+    "abort": {
+      "already_configured": "This account is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "signal": {
+        "name": "Wi-Fi signal"
+      },
+      "ip": {
+        "name": "IP address"
+      },
+      "wifi": {
+        "name": "Wi-Fi network"
+      },
+      "last_event": {
+        "name": "Last event"
+      },
+      "visits_today": {
+        "name": "Bird visits today"
+      },
+      "events_today": {
+        "name": "Events today"
+      },
+      "species_today": {
+        "name": "Species today"
+      },
+      "last_bird": {
+        "name": "Last bird"
+      },
+      "battery_trend": {
+        "name": "Battery trend"
+      },
+      "sd_free": {
+        "name": "SD card free"
+      },
+      "sd_used": {
+        "name": "SD card used"
+      },
+      "wifi_channel": {
+        "name": "Wi-Fi channel"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "pir_switch": {
+        "name": "Motion detection"
+      },
+      "pir_sensitivity": {
+        "name": "Motion sensitivity"
+      },
+      "pir_record_time": {
+        "name": "Recording duration"
+      },
+      "pir_cooldown_switch": {
+        "name": "Recording cooldown"
+      },
+      "pir_cooldown_time": {
+        "name": "Recording cooldown time"
+      },
+      "timed_dormancy_switch": {
+        "name": "Sleep schedule"
+      },
+      "video_resolution": {
+        "name": "Video resolution"
+      },
+      "video_flip_switch": {
+        "name": "Picture flipped"
+      },
+      "video_anti_flicker_switch": {
+        "name": "Anti-flicker"
+      },
+      "video_anti_flicker_frequency": {
+        "name": "Anti-flicker frequency"
+      },
+      "live_stream_codec": {
+        "name": "Live codec"
+      },
+      "location": {
+        "name": "Location"
+      },
+      "home": {
+        "name": "Home"
+      },
+      "time_zone": {
+        "name": "Time zone"
+      },
+      "motion_alert_switch": {
+        "name": "Alarm on motion"
+      },
+      "rec_lamp_switch": {
+        "name": "Recording light"
+      },
+      "night_vision_switch": {
+        "name": "Night vision"
+      },
+      "night_vision_mode": {
+        "name": "Night vision mode"
+      },
+      "night_vision_sensitivity": {
+        "name": "Night vision sensitivity"
+      },
+      "alarm_duration": {
+        "name": "Alarm duration"
+      },
+      "alarm_volume": {
+        "name": "Alarm volume"
+      },
+      "voice_language": {
+        "name": "Voice language"
+      },
+      "voice_volume": {
+        "name": "Voice volume"
+      },
+      "live_audio_switch": {
+        "name": "Live audio"
+      },
+      "recording_audio_switch": {
+        "name": "Recording audio"
+      },
+      "power_source": {
+        "name": "Power source (setting)"
+      },
+      "charge_auto_power_on_switch": {
+        "name": "Power on when charging"
+      },
+      "charge_auto_power_on_capacity": {
+        "name": "Power on from battery level"
+      },
+      "sd_card_pir_record_time": {
+        "name": "SD recording duration"
+      },
+      "sd_card_cooldown_switch": {
+        "name": "SD recording cooldown"
+      },
+      "sd_card_video_modes": {
+        "name": "SD recording mode"
+      },
+      "sd_card_cooldown_seconds": {
+        "name": "SD recording cooldown time"
+      },
+      "video12_hour_switch": {
+        "name": "12-hour clock"
+      },
+      "ota_auto_upgrade": {
+        "name": "Automatic updates"
+      },
+      "wifi_power_mode": {
+        "name": "Wi-Fi power mode"
+      },
+      "push_switch": {
+        "name": "Push notifications"
+      },
+      "message_merge_switch": {
+        "name": "Merge notifications"
+      },
+      "enable_all_record_motions_in_dark": {
+        "name": "Record all motion in the dark"
+      },
+      "off_zone_recording_switch": {
+        "name": "Recording outside zones"
+      },
+      "detect_bird_ai": {
+        "name": "Bird recognition"
+      },
+      "critical_alerts": {
+        "name": "Critical alerts"
+      },
+      "detect_nuisance_animal_ai": {
+        "name": "Nuisance animal detection"
+      },
+      "nuisance_animal_alarm_switch": {
+        "name": "Nuisance animal alarm"
+      },
+      "nuisance_animal_alarm_duration": {
+        "name": "Nuisance animal alarm duration"
+      },
+      "time_watermark_switch": {
+        "name": "Time watermark"
+      },
+      "logo_watermark_switch": {
+        "name": "Logo watermark"
+      },
+      "pir_recording_image_quality": {
+        "name": "Recording image quality"
+      },
+      "overall_light_intensity": {
+        "name": "Light intensity"
+      },
+      "activated_time": {
+        "name": "Activated"
+      },
+      "newest_firmware_id": {
+        "name": "Newest firmware"
+      },
+      "mcu_number": {
+        "name": "MCU version"
+      },
+      "charging_mode": {
+        "name": "Charging mode"
+      },
+      "sd_card_total": {
+        "name": "SD card size"
+      },
+      "wifi_power_level": {
+        "name": "Wi-Fi power level"
+      },
+      "signal_level": {
+        "name": "Wi-Fi signal level"
+      },
+      "role_name": {
+        "name": "Account role"
+      },
+      "codec": {
+        "name": "Video codec"
+      },
+      "rec_resolution": {
+        "name": "Recording resolution"
+      },
+      "solar_in_present": {
+        "name": "Solar input"
+      },
+      "solar_out_present": {
+        "name": "Solar output"
+      },
+      "is_solar": {
+        "name": "Solar powered"
+      },
+      "visit_count": {
+        "name": "Bird visits in the cloud (60 days)"
+      },
+      "species_count": {
+        "name": "Species in the cloud (60 days)"
+      },
+      "offline_time": {
+        "name": "Offline since"
+      }
+    },
+    "binary_sensor": {
+      "recent_event": {
+        "name": "Recent event"
+      },
+      "awake": {
+        "name": "Awake"
+      },
+      "pir_switch": {
+        "name": "Motion detection"
+      },
+      "pir_sensitivity": {
+        "name": "Motion sensitivity"
+      },
+      "pir_record_time": {
+        "name": "Recording duration"
+      },
+      "pir_cooldown_switch": {
+        "name": "Recording cooldown"
+      },
+      "pir_cooldown_time": {
+        "name": "Recording cooldown time"
+      },
+      "timed_dormancy_switch": {
+        "name": "Sleep schedule"
+      },
+      "video_resolution": {
+        "name": "Video resolution"
+      },
+      "video_flip_switch": {
+        "name": "Picture flipped"
+      },
+      "video_anti_flicker_switch": {
+        "name": "Anti-flicker"
+      },
+      "video_anti_flicker_frequency": {
+        "name": "Anti-flicker frequency"
+      },
+      "live_stream_codec": {
+        "name": "Live codec"
+      },
+      "location": {
+        "name": "Location"
+      },
+      "home": {
+        "name": "Home"
+      },
+      "time_zone": {
+        "name": "Time zone"
+      },
+      "motion_alert_switch": {
+        "name": "Alarm on motion"
+      },
+      "rec_lamp_switch": {
+        "name": "Recording light"
+      },
+      "night_vision_switch": {
+        "name": "Night vision"
+      },
+      "night_vision_mode": {
+        "name": "Night vision mode"
+      },
+      "night_vision_sensitivity": {
+        "name": "Night vision sensitivity"
+      },
+      "alarm_duration": {
+        "name": "Alarm duration"
+      },
+      "alarm_volume": {
+        "name": "Alarm volume"
+      },
+      "voice_language": {
+        "name": "Voice language"
+      },
+      "voice_volume": {
+        "name": "Voice volume"
+      },
+      "live_audio_switch": {
+        "name": "Live audio"
+      },
+      "recording_audio_switch": {
+        "name": "Recording audio"
+      },
+      "power_source": {
+        "name": "Power source (setting)"
+      },
+      "charge_auto_power_on_switch": {
+        "name": "Power on when charging"
+      },
+      "charge_auto_power_on_capacity": {
+        "name": "Power on from battery level"
+      },
+      "sd_card_pir_record_time": {
+        "name": "SD recording duration"
+      },
+      "sd_card_cooldown_switch": {
+        "name": "SD recording cooldown"
+      },
+      "sd_card_video_modes": {
+        "name": "SD recording mode"
+      },
+      "sd_card_cooldown_seconds": {
+        "name": "SD recording cooldown time"
+      },
+      "video12_hour_switch": {
+        "name": "12-hour clock"
+      },
+      "ota_auto_upgrade": {
+        "name": "Automatic updates"
+      },
+      "wifi_power_mode": {
+        "name": "Wi-Fi power mode"
+      },
+      "push_switch": {
+        "name": "Push notifications"
+      },
+      "message_merge_switch": {
+        "name": "Merge notifications"
+      },
+      "enable_all_record_motions_in_dark": {
+        "name": "Record all motion in the dark"
+      },
+      "off_zone_recording_switch": {
+        "name": "Recording outside zones"
+      },
+      "detect_bird_ai": {
+        "name": "Bird recognition"
+      },
+      "critical_alerts": {
+        "name": "Critical alerts"
+      },
+      "detect_nuisance_animal_ai": {
+        "name": "Nuisance animal detection"
+      },
+      "nuisance_animal_alarm_switch": {
+        "name": "Nuisance animal alarm"
+      },
+      "nuisance_animal_alarm_duration": {
+        "name": "Nuisance animal alarm duration"
+      },
+      "time_watermark_switch": {
+        "name": "Time watermark"
+      },
+      "logo_watermark_switch": {
+        "name": "Logo watermark"
+      },
+      "pir_recording_image_quality": {
+        "name": "Recording image quality"
+      },
+      "overall_light_intensity": {
+        "name": "Light intensity"
+      },
+      "activated_time": {
+        "name": "Activated"
+      },
+      "newest_firmware_id": {
+        "name": "Newest firmware"
+      },
+      "mcu_number": {
+        "name": "MCU version"
+      },
+      "charging_mode": {
+        "name": "Charging mode"
+      },
+      "sd_card_total": {
+        "name": "SD card size"
+      },
+      "wifi_power_level": {
+        "name": "Wi-Fi power level"
+      },
+      "signal_level": {
+        "name": "Wi-Fi signal level"
+      },
+      "role_name": {
+        "name": "Account role"
+      },
+      "codec": {
+        "name": "Video codec"
+      },
+      "rec_resolution": {
+        "name": "Recording resolution"
+      },
+      "solar_in_present": {
+        "name": "Solar input"
+      },
+      "solar_out_present": {
+        "name": "Solar output"
+      },
+      "is_solar": {
+        "name": "Solar powered"
+      },
+      "visit_count": {
+        "name": "Bird visits in the cloud (60 days)"
+      },
+      "species_count": {
+        "name": "Species in the cloud (60 days)"
+      },
+      "offline_time": {
+        "name": "Offline since"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bird": "Bird",
+              "ring": "Doorbell",
+              "person": "Person",
+              "vehicle": "Vehicle",
+              "pet": "Pet",
+              "package": "Package",
+              "motion": "Motion",
+              "live": "Camera started"
+            }
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Recordings",
+        "description": "What to keep on the Home Assistant host (config/kiwibit folder).",
+        "data": {
+          "record": "What to record",
+          "retention_days": "Keep recordings for",
+          "max_gb": "Storage limit"
+        },
+        "data_description": {
+          "record": "Events are downloaded from the cloud about a minute after they end. Recording live views goes through go2rtc and may stay black with Kiwibit cameras.",
+          "retention_days": "Older recordings are deleted. Shortening it deletes the ones already past the limit right away. With \"Forever\" they stay until you delete them from the config/kiwibit folder. Locked recordings stay.",
+          "max_gb": "Above this size the oldest recordings are deleted first. Locked recordings (padlock in the events card) are never deleted automatically and count towards the size. 0 = no limit."
+        }
+      },
+      "custom_days": {
+        "title": "Custom retention",
+        "description": "How many days to keep recordings.",
+        "data": {
+          "retention_days": "Days"
+        }
+      }
+    }
+  },
+  "selector": {
+    "retention": {
+      "options": {
+        "1": "1 day",
+        "3": "3 days",
+        "7": "7 days",
+        "14": "14 days",
+        "30": "1 month",
+        "90": "3 months",
+        "180": "6 months",
+        "365": "1 year",
+        "0": "Forever (manual cleanup)",
+        "custom": "Custom…"
+      }
+    },
+    "record": {
+      "options": {
+        "bird": "Bird",
+        "ring": "Doorbell",
+        "person": "Person",
+        "vehicle": "Vehicle",
+        "pet": "Pet",
+        "package": "Package",
+        "motion": "Motion",
+        "live": "Live views (experimental)"
+      }
+    }
+  }
+}

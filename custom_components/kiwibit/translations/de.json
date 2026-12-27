@@ -1,0 +1,538 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Verwende ein zweites Kiwibit-Konto, für das der Feeder freigegeben ist: Eine Anmeldung kann dasselbe Konto in der App abmelden.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort",
+          "region": "Cloud-Region",
+          "country": "Ländercode",
+          "language": "Sprache"
+        }
+      },
+      "reauth_confirm": {
+        "description": "Gib das Passwort für {email} erneut ein.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ungültige E-Mail oder ungültiges Passwort",
+      "cannot_connect": "Kiwibit-Cloud nicht erreichbar",
+      "no_devices": "Keine Kameras in diesem Konto. Gib sie zuerst im Hauptkonto frei."
+    },
+    "abort": {
+      "already_configured": "Dieses Konto ist bereits eingerichtet",
+      "reauth_successful": "Erneute Anmeldung erfolgreich"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "signal": {
+        "name": "WLAN-Signal"
+      },
+      "ip": {
+        "name": "IP-Adresse"
+      },
+      "wifi": {
+        "name": "WLAN-Netzwerk"
+      },
+      "last_event": {
+        "name": "Letztes Ereignis"
+      },
+      "visits_today": {
+        "name": "Vogelbesuche heute"
+      },
+      "events_today": {
+        "name": "Ereignisse heute"
+      },
+      "species_today": {
+        "name": "Vogelarten heute"
+      },
+      "last_bird": {
+        "name": "Letzter Vogel"
+      },
+      "battery_trend": {
+        "name": "Akku-Trend"
+      },
+      "sd_free": {
+        "name": "SD-Karte frei"
+      },
+      "sd_used": {
+        "name": "SD-Karte belegt"
+      },
+      "wifi_channel": {
+        "name": "WLAN-Kanal"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "pir_switch": {
+        "name": "Bewegungserkennung"
+      },
+      "pir_sensitivity": {
+        "name": "Bewegungsempfindlichkeit"
+      },
+      "pir_record_time": {
+        "name": "Aufnahmedauer"
+      },
+      "pir_cooldown_switch": {
+        "name": "Aufnahmepause"
+      },
+      "pir_cooldown_time": {
+        "name": "Dauer der Aufnahmepause"
+      },
+      "timed_dormancy_switch": {
+        "name": "Ruheplan"
+      },
+      "video_resolution": {
+        "name": "Videoauflösung"
+      },
+      "video_flip_switch": {
+        "name": "Bild gedreht"
+      },
+      "video_anti_flicker_switch": {
+        "name": "Flimmerschutz"
+      },
+      "video_anti_flicker_frequency": {
+        "name": "Flimmerschutz-Frequenz"
+      },
+      "live_stream_codec": {
+        "name": "Live-Codec"
+      },
+      "location": {
+        "name": "Standort"
+      },
+      "home": {
+        "name": "Zuhause"
+      },
+      "time_zone": {
+        "name": "Zeitzone"
+      },
+      "motion_alert_switch": {
+        "name": "Alarm bei Bewegung"
+      },
+      "rec_lamp_switch": {
+        "name": "Aufnahmelampe"
+      },
+      "night_vision_switch": {
+        "name": "Nachtsicht"
+      },
+      "night_vision_mode": {
+        "name": "Nachtsicht-Modus"
+      },
+      "night_vision_sensitivity": {
+        "name": "Nachtsicht-Empfindlichkeit"
+      },
+      "alarm_duration": {
+        "name": "Alarmdauer"
+      },
+      "alarm_volume": {
+        "name": "Alarmlautstärke"
+      },
+      "voice_language": {
+        "name": "Ansagesprache"
+      },
+      "voice_volume": {
+        "name": "Ansagelautstärke"
+      },
+      "live_audio_switch": {
+        "name": "Ton im Live-Bild"
+      },
+      "recording_audio_switch": {
+        "name": "Ton in Aufnahmen"
+      },
+      "power_source": {
+        "name": "Stromquelle (Einstellung)"
+      },
+      "charge_auto_power_on_switch": {
+        "name": "Einschalten beim Laden"
+      },
+      "charge_auto_power_on_capacity": {
+        "name": "Einschalten ab Akkustand"
+      },
+      "sd_card_pir_record_time": {
+        "name": "SD-Aufnahmedauer"
+      },
+      "sd_card_cooldown_switch": {
+        "name": "SD-Aufnahmepause"
+      },
+      "sd_card_video_modes": {
+        "name": "SD-Aufnahmemodus"
+      },
+      "sd_card_cooldown_seconds": {
+        "name": "Dauer der SD-Aufnahmepause"
+      },
+      "video12_hour_switch": {
+        "name": "12-Stunden-Anzeige"
+      },
+      "ota_auto_upgrade": {
+        "name": "Automatische Updates"
+      },
+      "wifi_power_mode": {
+        "name": "WLAN-Sendemodus"
+      },
+      "push_switch": {
+        "name": "Push-Benachrichtigungen"
+      },
+      "message_merge_switch": {
+        "name": "Benachrichtigungen bündeln"
+      },
+      "enable_all_record_motions_in_dark": {
+        "name": "Alle Bewegungen im Dunkeln aufnehmen"
+      },
+      "off_zone_recording_switch": {
+        "name": "Aufnahme außerhalb der Zonen"
+      },
+      "detect_bird_ai": {
+        "name": "Vogelerkennung"
+      },
+      "critical_alerts": {
+        "name": "Kritische Hinweise"
+      },
+      "detect_nuisance_animal_ai": {
+        "name": "Erkennung unerwünschter Tiere"
+      },
+      "nuisance_animal_alarm_switch": {
+        "name": "Alarm bei unerwünschten Tieren"
+      },
+      "nuisance_animal_alarm_duration": {
+        "name": "Alarmdauer bei unerwünschten Tieren"
+      },
+      "time_watermark_switch": {
+        "name": "Zeitstempel im Bild"
+      },
+      "logo_watermark_switch": {
+        "name": "Logo im Bild"
+      },
+      "pir_recording_image_quality": {
+        "name": "Bildqualität der Aufnahmen"
+      },
+      "overall_light_intensity": {
+        "name": "Lichtstärke"
+      },
+      "activated_time": {
+        "name": "Aktiviert am"
+      },
+      "newest_firmware_id": {
+        "name": "Neueste Firmware"
+      },
+      "mcu_number": {
+        "name": "MCU-Version"
+      },
+      "charging_mode": {
+        "name": "Lademodus"
+      },
+      "sd_card_total": {
+        "name": "SD-Karte Größe"
+      },
+      "wifi_power_level": {
+        "name": "WLAN-Sendestufe"
+      },
+      "signal_level": {
+        "name": "WLAN-Signalstufe"
+      },
+      "role_name": {
+        "name": "Rolle des Kontos"
+      },
+      "codec": {
+        "name": "Videocodec"
+      },
+      "rec_resolution": {
+        "name": "Aufnahmeauflösung"
+      },
+      "solar_in_present": {
+        "name": "Solareingang"
+      },
+      "solar_out_present": {
+        "name": "Solarausgang"
+      },
+      "is_solar": {
+        "name": "Solarbetrieb"
+      },
+      "visit_count": {
+        "name": "Vogelbesuche laut Cloud (60 Tage)"
+      },
+      "species_count": {
+        "name": "Vogelarten laut Cloud (60 Tage)"
+      },
+      "offline_time": {
+        "name": "Offline seit"
+      }
+    },
+    "binary_sensor": {
+      "recent_event": {
+        "name": "Aktuelles Ereignis"
+      },
+      "awake": {
+        "name": "Wach"
+      },
+      "pir_switch": {
+        "name": "Bewegungserkennung"
+      },
+      "pir_sensitivity": {
+        "name": "Bewegungsempfindlichkeit"
+      },
+      "pir_record_time": {
+        "name": "Aufnahmedauer"
+      },
+      "pir_cooldown_switch": {
+        "name": "Aufnahmepause"
+      },
+      "pir_cooldown_time": {
+        "name": "Dauer der Aufnahmepause"
+      },
+      "timed_dormancy_switch": {
+        "name": "Ruheplan"
+      },
+      "video_resolution": {
+        "name": "Videoauflösung"
+      },
+      "video_flip_switch": {
+        "name": "Bild gedreht"
+      },
+      "video_anti_flicker_switch": {
+        "name": "Flimmerschutz"
+      },
+      "video_anti_flicker_frequency": {
+        "name": "Flimmerschutz-Frequenz"
+      },
+      "live_stream_codec": {
+        "name": "Live-Codec"
+      },
+      "location": {
+        "name": "Standort"
+      },
+      "home": {
+        "name": "Zuhause"
+      },
+      "time_zone": {
+        "name": "Zeitzone"
+      },
+      "motion_alert_switch": {
+        "name": "Alarm bei Bewegung"
+      },
+      "rec_lamp_switch": {
+        "name": "Aufnahmelampe"
+      },
+      "night_vision_switch": {
+        "name": "Nachtsicht"
+      },
+      "night_vision_mode": {
+        "name": "Nachtsicht-Modus"
+      },
+      "night_vision_sensitivity": {
+        "name": "Nachtsicht-Empfindlichkeit"
+      },
+      "alarm_duration": {
+        "name": "Alarmdauer"
+      },
+      "alarm_volume": {
+        "name": "Alarmlautstärke"
+      },
+      "voice_language": {
+        "name": "Ansagesprache"
+      },
+      "voice_volume": {
+        "name": "Ansagelautstärke"
+      },
+      "live_audio_switch": {
+        "name": "Ton im Live-Bild"
+      },
+      "recording_audio_switch": {
+        "name": "Ton in Aufnahmen"
+      },
+      "power_source": {
+        "name": "Stromquelle (Einstellung)"
+      },
+      "charge_auto_power_on_switch": {
+        "name": "Einschalten beim Laden"
+      },
+      "charge_auto_power_on_capacity": {
+        "name": "Einschalten ab Akkustand"
+      },
+      "sd_card_pir_record_time": {
+        "name": "SD-Aufnahmedauer"
+      },
+      "sd_card_cooldown_switch": {
+        "name": "SD-Aufnahmepause"
+      },
+      "sd_card_video_modes": {
+        "name": "SD-Aufnahmemodus"
+      },
+      "sd_card_cooldown_seconds": {
+        "name": "Dauer der SD-Aufnahmepause"
+      },
+      "video12_hour_switch": {
+        "name": "12-Stunden-Anzeige"
+      },
+      "ota_auto_upgrade": {
+        "name": "Automatische Updates"
+      },
+      "wifi_power_mode": {
+        "name": "WLAN-Sendemodus"
+      },
+      "push_switch": {
+        "name": "Push-Benachrichtigungen"
+      },
+      "message_merge_switch": {
+        "name": "Benachrichtigungen bündeln"
+      },
+      "enable_all_record_motions_in_dark": {
+        "name": "Alle Bewegungen im Dunkeln aufnehmen"
+      },
+      "off_zone_recording_switch": {
+        "name": "Aufnahme außerhalb der Zonen"
+      },
+      "detect_bird_ai": {
+        "name": "Vogelerkennung"
+      },
+      "critical_alerts": {
+        "name": "Kritische Hinweise"
+      },
+      "detect_nuisance_animal_ai": {
+        "name": "Erkennung unerwünschter Tiere"
+      },
+      "nuisance_animal_alarm_switch": {
+        "name": "Alarm bei unerwünschten Tieren"
+      },
+      "nuisance_animal_alarm_duration": {
+        "name": "Alarmdauer bei unerwünschten Tieren"
+      },
+      "time_watermark_switch": {
+        "name": "Zeitstempel im Bild"
+      },
+      "logo_watermark_switch": {
+        "name": "Logo im Bild"
+      },
+      "pir_recording_image_quality": {
+        "name": "Bildqualität der Aufnahmen"
+      },
+      "overall_light_intensity": {
+        "name": "Lichtstärke"
+      },
+      "activated_time": {
+        "name": "Aktiviert am"
+      },
+      "newest_firmware_id": {
+        "name": "Neueste Firmware"
+      },
+      "mcu_number": {
+        "name": "MCU-Version"
+      },
+      "charging_mode": {
+        "name": "Lademodus"
+      },
+      "sd_card_total": {
+        "name": "SD-Karte Größe"
+      },
+      "wifi_power_level": {
+        "name": "WLAN-Sendestufe"
+      },
+      "signal_level": {
+        "name": "WLAN-Signalstufe"
+      },
+      "role_name": {
+        "name": "Rolle des Kontos"
+      },
+      "codec": {
+        "name": "Videocodec"
+      },
+      "rec_resolution": {
+        "name": "Aufnahmeauflösung"
+      },
+      "solar_in_present": {
+        "name": "Solareingang"
+      },
+      "solar_out_present": {
+        "name": "Solarausgang"
+      },
+      "is_solar": {
+        "name": "Solarbetrieb"
+      },
+      "visit_count": {
+        "name": "Vogelbesuche laut Cloud (60 Tage)"
+      },
+      "species_count": {
+        "name": "Vogelarten laut Cloud (60 Tage)"
+      },
+      "offline_time": {
+        "name": "Offline seit"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Aktivität",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bird": "Vogel",
+              "ring": "Türklingel",
+              "person": "Person",
+              "vehicle": "Fahrzeug",
+              "pet": "Haustier",
+              "package": "Paket",
+              "motion": "Bewegung",
+              "live": "Kamera gestartet"
+            }
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Aufnahmen",
+        "description": "Was auf dem Home-Assistant-Server gespeichert wird (Ordner config/kiwibit).",
+        "data": {
+          "record": "Was aufnehmen",
+          "retention_days": "Aufnahmen behalten für",
+          "max_gb": "Speicherlimit"
+        },
+        "data_description": {
+          "record": "Ereignisse werden etwa eine Minute nach ihrem Ende aus der Cloud geladen. Die Aufnahme von Live-Ansichten läuft über go2rtc und kann bei Kiwibit-Kameras schwarz bleiben.",
+          "retention_days": "Ältere Aufnahmen werden gelöscht. Beim Verkürzen werden die bereits älteren sofort gelöscht. Mit \"Für immer\" bleiben sie, bis du sie aus dem Ordner config/kiwibit löschst. Gesperrte Aufnahmen bleiben.",
+          "max_gb": "Darüber werden die ältesten Aufnahmen zuerst gelöscht. Gesperrte Aufnahmen (Schloss in der Ereigniskarte) werden nie automatisch gelöscht, zählen aber zur Größe. 0 = kein Limit."
+        }
+      },
+      "custom_days": {
+        "title": "Eigene Aufbewahrung",
+        "description": "Wie viele Tage die Aufnahmen behalten werden.",
+        "data": {
+          "retention_days": "Tage"
+        }
+      }
+    }
+  },
+  "selector": {
+    "retention": {
+      "options": {
+        "1": "1 Tag",
+        "3": "3 Tage",
+        "7": "7 Tage",
+        "14": "14 Tage",
+        "30": "1 Monat",
+        "90": "3 Monate",
+        "180": "6 Monate",
+        "365": "1 Jahr",
+        "0": "Für immer (manuell löschen)",
+        "custom": "Eigene…"
+      }
+    },
+    "record": {
+      "options": {
+        "bird": "Vogel",
+        "ring": "Türklingel",
+        "person": "Person",
+        "vehicle": "Fahrzeug",
+        "pet": "Haustier",
+        "package": "Paket",
+        "motion": "Bewegung",
+        "live": "Live-Ansichten (experimentell)"
+      }
+    }
+  }
+}

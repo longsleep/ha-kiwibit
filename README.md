@@ -1,0 +1,182 @@
+# Kiwibit for Home Assistant
+
+Brings **Kiwibit** bird feeder cameras into Home Assistant through the Kiwibit cloud (the A4x/Addx platform):
+still image and WebRTC live view, bird and event statistics, an event entity for automations, and a local copy
+of every recording on the Home Assistant host. Two dashboard cards come with it.
+
+## Requirements
+
+- A **Kiwibit account for Home Assistant**, separate from the one you use in the app, with the feeder shared to
+  it. Each login signs other sessions of the same account out; see *Limitations*.
+- `ffmpeg` on the Home Assistant host, for the local archive and for playing recordings. Home Assistant OS and
+  the container image include it.
+- For live view: a browser that plays **H.265 over WebRTC**.
+- Only for recording live views: `go2rtc` on the Home Assistant host. Home Assistant OS and the container image
+  include it as well; see *go2rtc*.
+
+## Install
+
+Copy `custom_components/kiwibit/` into your HA configuration directory, so that you have
+`/config/custom_components/kiwibit/manifest.json`, then restart Home Assistant. Use the Samba, SSH or Studio
+Code Server app.
+
+Or take the archive attached to each [GitHub release](https://github.com/longsleep/ha-kiwibit/releases), or
+build it yourself, and unpack it there. Its files are owned by 0:0 and carry their path from
+`custom_components/` down:
+
+```sh
+make        # dist/kiwibit-<version>-<commits since tag>.tar.gz, or -g<short ref> without a tag
+tar -xzf kiwibit-0.10.1-0.tar.gz -C /config    # on the HA host
+```
+
+Or with HACS: add this repository as a custom repository, category *Integration*, install, restart.
+
+To update, replace the folder and restart; the account and the recordings stay.
+
+## Add the account
+
+*Settings → Devices & services → Add integration → Kiwibit*, then:
+
+| Field | Value |
+|---|---|
+| Email, Password | of the account for Home Assistant |
+| Cloud region | `eu` or `us`, where the account lives |
+| Country code | the country the account was registered in, e.g. `DE` |
+| Language | for bird names and texts from the cloud, e.g. `de` |
+
+Setup fails with *No cameras in this account* until the feeder is shared to it. When the password changes,
+Home Assistant asks for the new one.
+
+## What you get
+
+One device per camera, polled every 20 s. Reading the device list, cover images and the event library does not
+wake the camera. After failed polls the interval backs off to 10 min.
+
+| Entity | Notes |
+|---|---|
+| Camera | cloud still image; native WebRTC live view |
+| Activity (event) | fires on every new cloud event: bird, ring, person, vehicle, pet, package, motion, live |
+| Battery | % |
+| Battery trend | %/h over the last 3 h; first value after about 30 min |
+| Charging | |
+| Last event, Last bird | the bird name often arrives about a minute after the event |
+| Bird visits today, Species today, Events today | *Species today* has the counts per species in its `species` attribute |
+| Recent event | on for 2 min after an event |
+| Ambient light | lx, only on models that report it |
+| Online, Awake, Wi-Fi signal, Firmware, SD card free/used, Wi-Fi channel | diagnostic |
+| IP address, Wi-Fi network | diagnostic, **disabled by default** |
+
+Everything else the cloud reports about a camera becomes a diagnostic entity as well, made from the data since
+the fields differ by model. Empty fields and the many "is supported" flags are created disabled; switch them on
+from the device page.
+
+## Recordings
+
+About a minute after an event ends, the recording is copied from the cloud to `/config/kiwibit/<entry id>/`
+as MP4 (remuxed, not re-encoded) with its thumbnail. The copy stays when the cloud deletes the event. Browse
+them under *Media → Kiwibit* or in the events card.
+
+*Settings → Devices & services → Kiwibit → Configure* sets:
+
+- **What to record**: event types, plus *live* for live views watched in Home Assistant (off by default; it goes
+  through go2rtc and may stay black).
+- **Keep recordings for**: 7 days by default, or *Forever*.
+- **Storage limit**: 10 GB by default; above it the oldest recordings go first. 0 = no limit.
+
+Locked recordings (padlock in the events card) are never deleted automatically and count towards the limit.
+
+### go2rtc
+
+[go2rtc](https://github.com/AlexxIT/go2rtc) is an open source streaming server, a single program file. This
+integration neither contains, downloads nor builds it. It runs the `go2rtc` it finds on the host:
+
+- **Home Assistant OS and the container image** include it: the Home Assistant project copies the program from
+  go2rtc's own container image into its image, at a version it pins (1.9.14 in Home Assistant 2026.10.4). It is
+  updated together with Home Assistant.
+- **Home Assistant in a Python environment of your own** does not. To record live views there, put the program
+  from the [go2rtc releases](https://github.com/AlexxIT/go2rtc/releases) on the `PATH` of Home Assistant.
+
+It is used only while *live* is among the things to record. The integration then starts a go2rtc of its own at the
+first live view, apart from the one Home Assistant runs, and ends it when the integration is unloaded or Home
+Assistant stops. Its control interface is reachable only from the host itself and needs a password made up at each
+start of Home Assistant; port 18575 is open to the network for the video. Without go2rtc, live view works but is
+not recorded.
+
+## Dashboard cards
+
+Both cards are registered when the integration loads and show up in *Add card*. If the dashboard reports
+*Configuration error* after installing, reload the page; in the mobile app, close and reopen it. Replace
+`camera.garden_feeder` with your camera's entity ID.
+
+**Live view.** Still image; a tap starts the live view. Unlike the stock camera player it sends the `startLive`
+command on the WebRTC data channel, which the camera waits for before it sends pictures.
+
+```yaml
+type: custom:kiwibit-live-card
+camera: camera.garden_feeder
+```
+
+While the dashboard is visible the card wakes the camera every 5 minutes for a fresh still image, which costs
+battery. `refresh_minutes: 30` makes that rarer, `auto: false` leaves it to the button.
+
+**Events.** Recordings with their photo, as a list grouped by day or as a grid; filters by period and type, a tap
+plays the video. *Share* makes a 720p H.264 copy on the HA host that messengers and older phones accept.
+
+```yaml
+type: custom:kiwibit-events-card
+camera: camera.garden_feeder
+layout: grid      # or list
+columns: 2
+```
+
+**Species today**, with a stock Markdown card:
+
+```yaml
+type: markdown
+title: Species today
+content: |-
+  {% for name, n in (state_attr('sensor.garden_feeder_species_today', 'species') or {}).items() %}
+  - **{{ name }}**: {{ n }}{% endfor %}
+```
+
+The cards speak English and German, following the user's Home Assistant language.
+
+## Limitations
+
+- **One session per account.** Logging in signs the same account out elsewhere, hence the separate account.
+  Do not run two Home Assistant instances on one account; they sign each other out.
+- **Cloud only.** Everything goes through the Kiwibit cloud; the camera is not reached locally.
+- **Live view needs H.265 over WebRTC** in the browser or app showing it.
+- **Battery.** Live view and the live card's refresh wake the camera.
+- **Sharing on small hosts.** Preparing the share copy re-encodes and can take much longer on a Raspberry Pi
+  than on a desktop.
+
+## Removing
+
+Delete the integration under *Devices & services*, delete `custom_components/kiwibit`, restart. The recordings
+in `/config/kiwibit` stay until you delete them.
+
+## Debugging
+
+```yaml
+logger:
+  logs:
+    custom_components.kiwibit: debug
+```
+
+*Download diagnostics* on the integration or device page gives the raw cloud payloads, with credentials, tokens,
+addresses and media URLs redacted.
+
+## Acknowledgements
+
+- [maxeo/ha-vicohome](https://github.com/maxeo/ha-vicohome) (MIT): the cloud API client was adapted from it.
+- [averagenative/vicolocal](https://github.com/averagenative/vicolocal) (MIT): the live-view signaling was
+  ported from it, and its compressed-SDP codec is included unchanged.
+- [dydx/vico-cli](https://github.com/dydx/vico-cli) (MIT): cloud endpoints.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE), which carries the copyright of this project and of the projects above.
+
+Not affiliated with or endorsed by Kiwibit or Addx. "Kiwibit" is a trademark of its owner and is used here only
+to identify the hardware this software works with.

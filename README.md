@@ -105,8 +105,14 @@ not recorded.
 ## Dashboard cards
 
 Both cards are registered when the integration loads and show up in *Add card*. If the dashboard reports
-*Configuration error* after installing, reload the page; in the mobile app, close and reopen it. Replace
-`camera.garden_feeder` with your camera's entity ID.
+*Configuration error* or *Custom element doesn't exist* after installing, reload the page **twice**: the first time
+the browser may still show its stored copy of the page, without the cards. In the mobile app, close and reopen it
+twice. Home Assistant's safe mode loads no custom cards.
+
+Replace `camera.garden_feeder` with your camera's entity ID.
+
+[docs/dashboard.yaml](docs/dashboard.yaml) is a complete dashboard to paste, with both cards, statistics and the
+species of the day.
 
 **Live view.** Still image; a tap starts the live view. Unlike the stock camera player it sends the `startLive`
 command on the WebRTC data channel, which the camera waits for before it sends pictures.
@@ -125,9 +131,12 @@ plays the video. *Share* makes a 720p H.264 copy on the HA host that messengers 
 ```yaml
 type: custom:kiwibit-events-card
 camera: camera.garden_feeder
+event_entity: event.garden_feeder_activity
 layout: grid      # or list
 columns: 2
 ```
+
+With `event_entity`, recorded live views show up at once rather than at the next refresh, up to 5 minutes later.
 
 **Species today**, with a stock Markdown card:
 

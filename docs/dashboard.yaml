@@ -1,0 +1,62 @@
+# Dashboard "Bird feeder" for the Kiwibit integration, tested with version 0.10.2.
+#
+# To use it: Settings > Dashboards > Add dashboard > New dashboard from scratch, open it, Edit (pencil) >
+# three-dot menu > Raw configuration editor, replace the content, save.
+#
+# If your entities are not called "garden_feeder", replace the name everywhere. The endings (_last_bird etc.)
+# apply when Home Assistant was set up in English; in another language, take the entity ids from the device page.
+title: Bird feeder
+views:
+  - title: Bird feeder
+    path: birds
+    icon: mdi:bird
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:kiwibit-live-card
+            camera: camera.garden_feeder
+            # Wakes the camera every 5 minutes for a new picture while the dashboard is visible. That costs battery.
+            # refresh_minutes: 30   # less often
+            # auto: false           # only with the button
+          - type: entities
+            title: Statistics
+            entities:
+              - entity: sensor.garden_feeder_last_bird
+                name: {type: entity}
+                icon: mdi:bird
+              - entity: sensor.garden_feeder_bird_visits_today
+                name: {type: entity}
+                icon: mdi:counter
+              - entity: sensor.garden_feeder_species_today
+                name: {type: entity}
+                icon: mdi:format-list-bulleted
+              - entity: sensor.garden_feeder_events_today
+                name: {type: entity}
+                icon: mdi:motion-sensor
+              - entity: sensor.garden_feeder_last_event
+                name: {type: entity}
+              - entity: sensor.garden_feeder_battery
+                name: {type: entity}
+              - entity: sensor.garden_feeder_battery_trend
+                name: {type: entity}
+                icon: mdi:trending-up
+              - entity: binary_sensor.garden_feeder_charging
+                name: {type: entity}
+          - type: markdown
+            title: Species today
+            content: |-
+              {% for name, n in (state_attr('sensor.garden_feeder_species_today', 'species') or {}).items() %}
+              - **{{ name }}**: {{ n }}
+              {%- else %}
+              None yet today.
+              {%- endfor %}
+      - type: grid
+        cards:
+          - type: custom:kiwibit-events-card
+            camera: camera.garden_feeder
+            # Makes recorded live views show up at once, too.
+            event_entity: event.garden_feeder_activity
+            layout: grid
+            columns: 2

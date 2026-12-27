@@ -26,7 +26,7 @@ build it yourself, and unpack it there. Its files are owned by 0:0 and carry the
 
 ```sh
 make        # dist/kiwibit-<version>-<commits since tag>.tar.gz, or -g<short ref> without a tag
-tar -xzf kiwibit-0.10.1-0.tar.gz -C /config    # on the HA host
+tar -xzf kiwibit-0.10.2-0.tar.gz -C /config    # on the HA host
 ```
 
 Or with HACS: add this repository as a custom repository, category *Integration*, install, restart.

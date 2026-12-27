@@ -30,9 +30,10 @@ SOURCES := $(shell find $(SRC_DIR) -type f ! -path '*/__pycache__/*' ! -name '*.
 
 all: $(ARCHIVE)
 
-$(ARCHIVE): $(SOURCES) Makefile
+$(ARCHIVE): $(SOURCES) LICENSE Makefile
 	@test -n "$(VERSION)" || { echo "no version in $(SRC_DIR)/manifest.json" >&2; exit 1; }
 	@test -n "$(SHORT_REF)" || { echo "no git commit yet: commit first, the archive name needs a ref" >&2; exit 1; }
+	@cmp LICENSE $(SRC_DIR)/LICENSE || { echo "$(SRC_DIR)/LICENSE must be a copy of LICENSE" >&2; exit 1; }
 	@mkdir -p $(DIST_DIR)
 	tar --create --owner=0 --group=0 --numeric-owner --sort=name --mtime=@$(COMMIT_TIME) \
 		--exclude=__pycache__ --exclude='*.pyc' $(SRC_DIR) | gzip -9n > $@.tmp

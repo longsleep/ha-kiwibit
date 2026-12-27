@@ -1,7 +1,7 @@
 """Kiwibit "KISS" compressed-SDP codec.
 
 Vendored unchanged (except this header) from averagenative/vicolocal, MIT License,
-Copyright (c) 2026 Vicolocal contributors. See LICENSE in the repository root.
+Copyright (c) 2026 Vicolocal contributors. See LICENSE.
 """
 import base64
 

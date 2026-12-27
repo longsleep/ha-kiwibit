@@ -11,6 +11,8 @@ const I18N = {
     p_all: "All time", p_week: "This week",
     share: "Share", share_wait: "Preparing…", share_now: "Send now",
     share_saved: "Video downloaded. Tap the download notification, then share it from there.",
+    convert: "This device cannot play the original. Preparing a smaller version…",
+    no_play: "This device cannot play the recording.",
     p_today: "Today", p_yesterday: "Yesterday", p_24h: "Last 24 hours",
     p_7d: "Last 7 days", p_30d: "Last 30 days", p_day: "Day…", p_range: "Range…",
     today: "Today", yesterday: "Yesterday", all_types: "All types", from: "From", to: "To",
@@ -26,6 +28,8 @@ const I18N = {
     p_all: "Gesamter Zeitraum", p_week: "Diese Woche",
     share: "Teilen", share_wait: "Wird vorbereitet…", share_now: "Jetzt senden",
     share_saved: "Video wird aufs Gerät geladen. Danach die Download-Benachrichtigung antippen und dort teilen.",
+    convert: "Dieses Gerät kann das Original nicht abspielen. Eine kleinere Fassung wird vorbereitet…",
+    no_play: "Dieses Gerät kann die Aufnahme nicht abspielen.",
     p_today: "Heute", p_yesterday: "Gestern", p_24h: "Letzte 24 Stunden",
     p_7d: "Letzte 7 Tage", p_30d: "Letzte 30 Tage", p_day: "Tag…", p_range: "Zeitraum…",
     today: "Heute", yesterday: "Gestern", all_types: "Alle Typen", from: "Von", to: "Bis",
@@ -64,6 +68,8 @@ const PERIODS = [
   ["day", "p_day", "mdi:calendar-cursor"],
   ["range", "p_range", "mdi:calendar-range"],
 ];
+// A recording that shows no picture for this long is taken as one this device cannot decode.
+const NO_PICTURE_MS = 5000;
 const COLOR = Object.fromEntries(KINDS.map(([k, , c]) => [k, c]));
 const ICON = Object.fromEntries(KINDS.map(([k, , , i]) => [k, i]));
 
@@ -611,6 +617,7 @@ class KiwibitEventsCard extends HTMLElement {
     const onKey = (e) => e.key === "Escape" && close();
     modal.addEventListener("click", (e) => e.target === modal && close());
     modal.querySelector(".close").addEventListener("click", close);
+    this._bindFallback(modal.querySelector("video"), modal.querySelector(".hint"), item);
     const share = modal.querySelector(".share");
     if (share) this._bindShare(share, modal.querySelector(".hint"), item);
     const lock = modal.querySelector(".lock");
@@ -630,6 +637,46 @@ class KiwibitEventsCard extends HTMLElement {
     }
     document.addEventListener("keydown", onKey);
     this.shadowRoot.appendChild(modal);
+  }
+
+  // The camera records H.265, up to 4K, which many phones cannot decode. Some report an error, others play only
+  // the sound or nothing at all. The small H.264 copy made for sharing then takes the place of the original.
+  _bindFallback(video, hint, item) {
+    let swapped = false;
+    let timer = null;
+    const say = (text) => {
+      hint.textContent = text;
+      hint.hidden = !text;
+    };
+    const swap = async () => {
+      clearTimeout(timer);
+      if (!video.isConnected) return;
+      if (swapped || !item.archived) {
+        say(this._t("no_play"));
+        return;
+      }
+      swapped = true;
+      say(this._t("convert"));
+      video.pause();
+      try {
+        const res = await this._hass.callWS({ type: "kiwibit/share", clip: item.id, language: this._lang() });
+        if (!video.isConnected) return;
+        say("");
+        video.src = res.url;
+        video.play().catch(() => {}); // not allowed without a new tap: the controls are there
+      } catch (err) {
+        say(`${this._t("no_play")} ${err.message || String(err)}`);
+      }
+    };
+    const watch = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!swapped && !video.paused && !video.getVideoPlaybackQuality().totalVideoFrames) swap();
+      }, NO_PICTURE_MS);
+    };
+    video.addEventListener("error", swap);
+    video.addEventListener("loadedmetadata", watch);
+    video.addEventListener("play", watch);
   }
 
   // A small copy of the video, made by Home Assistant. Browsers with a share sheet get it directly;

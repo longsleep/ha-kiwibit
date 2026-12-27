@@ -181,15 +181,14 @@ def adapt_answer(answer_sdp: str, offer_sdp: str) -> str:
 class CameraLink:
     """One live-view signaling session with a camera."""
 
-    def __init__(self, api: KiwibitApi, serial: str, accel: bool = False, awake: bool = False,
-                 codec: str = "") -> None:
+    def __init__(self, api: KiwibitApi, serial: str, accel: bool = False, codec: str = "") -> None:
         self.api = api
         self.serial = serial
         self.accel = accel
-        self.awake = awake
         self.codec = codec
         self._authed = asyncio.Event()
         self._auth_code: int | None = None
+        self._join_answer = "no answer to the join request"
         self._ping_s = 2.0
         self._pinger: asyncio.Task | None = None
         self.ice_servers: list[dict] = []
@@ -209,11 +208,13 @@ class CameraLink:
         _LOGGER.debug("[%s] " + msg, self.serial[-6:], *args)
 
     async def connect(self, wake_timeout: float = 30.0) -> None:
-        if not self.awake:
-            try:
-                await self.api.wake(self.serial)
-            except (KiwibitError, aiohttp.ClientError, TimeoutError) as err:
-                self._log("wake-up call failed, trying anyway: %s", err)
+        # Always, even when the last poll said "awake": the camera may have fallen asleep since.
+        wake_error = ""
+        try:
+            await self.api.wake(self.serial)
+        except (KiwibitError, aiohttp.ClientError, TimeoutError) as err:
+            wake_error = f"; wake-up call failed: {str(err) or type(err).__name__}"
+            self._log("wake-up call failed, trying anyway: %s", err)
         ticket = await self.api.webrtc_ticket(self.serial)
         data = ticket.get("data") or {}
         if ticket.get("result") != 0 or not data.get("accessToken"):
@@ -263,7 +264,9 @@ class CameraLink:
         try:
             await asyncio.wait_for(self._peer_in.wait(), timeout=wake_timeout)
         except TimeoutError as err:
-            raise CameraError("camera did not join in time (offline, asleep or busy)") from err
+            raise CameraError(
+                f"camera did not join in time (offline, asleep or busy; {self._join_answer}{wake_error})"
+            ) from err
         if self._closed:
             raise CameraError("session closed")
 
@@ -388,6 +391,7 @@ class CameraLink:
             self._auth_code = msg.get("code")
             self._authed.set()
         elif method == "JOIN_LIVE_RESPONSE":
+            self._join_answer = f"join code {msg.get('code')} {msg.get('message') or ''}".rstrip()
             self._log("JOIN_LIVE code=%s %s", msg.get("code"), msg.get("message"))
             # Code 0: camera already awake. With connect acceleration the app offers right
             # away; newer signal servers never send PEER_IN for an awake camera.

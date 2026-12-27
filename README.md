@@ -26,7 +26,7 @@ build it yourself, and unpack it there. Its files are owned by 0:0 and carry the
 
 ```sh
 make        # dist/kiwibit-<version>-<commits since tag>.tar.gz, or -g<short ref> without a tag
-tar -xzf kiwibit-0.10.2-0.tar.gz -C /config    # on the HA host
+tar -xzf kiwibit-0.10.3-0.tar.gz -C /config    # on the HA host
 ```
 
 Or with HACS: add this repository as a custom repository, category *Integration*, install, restart.
@@ -78,8 +78,9 @@ them under *Media → Kiwibit* or in the events card.
 
 *Settings → Devices & services → Kiwibit → Configure* sets:
 
-- **What to record**: event types, plus *live* for live views watched in Home Assistant (off by default; it goes
-  through go2rtc and may stay black).
+- **What to record**: event types, plus *Camera started* for live views (off by default). It records only live
+  views opened with Home Assistant's own camera player, not those of the live card below, and with Kiwibit cameras
+  that player may then stay black: the video goes through go2rtc, which cannot tell the camera to start sending.
 - **Keep recordings for**: 7 days by default, or *Forever*.
 - **Storage limit**: 10 GB by default; above it the oldest recordings go first. 0 = no limit.
 
@@ -96,9 +97,9 @@ integration neither contains, downloads nor builds it. It runs the `go2rtc` it f
 - **Home Assistant in a Python environment of your own** does not. To record live views there, put the program
   from the [go2rtc releases](https://github.com/AlexxIT/go2rtc/releases) on the `PATH` of Home Assistant.
 
-It is used only while *live* is among the things to record. The integration then starts a go2rtc of its own at the
-first live view, apart from the one Home Assistant runs, and ends it when the integration is unloaded or Home
-Assistant stops. Its control interface is reachable only from the host itself and needs a password made up at each
+It is used only while *Camera started* is among the things to record. The integration then starts a go2rtc of its
+own at the first live view, apart from the one Home Assistant runs, and ends it when the integration is unloaded or
+Home Assistant stops. Its control interface is reachable only from the host itself and needs a password made up at each
 start of Home Assistant; port 18575 is open to the network for the video. Without go2rtc, live view works but is
 not recorded.
 
@@ -122,11 +123,14 @@ type: custom:kiwibit-live-card
 camera: camera.garden_feeder
 ```
 
-While the dashboard is visible the card wakes the camera every 5 minutes for a fresh still image, which costs
-battery. `refresh_minutes: 30` makes that rarer, `auto: false` leaves it to the button.
+The live view starts only with the button; until then the card shows the newest picture from the cloud. With
+`auto: true` the card opens the live view by itself for a few seconds every 5 minutes while the dashboard is
+visible, for a fresh still image. That wakes the camera and costs battery; `refresh_minutes: 30` makes it rarer.
 
 **Events.** Recordings with their photo, as a list grouped by day or as a grid; filters by period and type, a tap
-plays the video. *Share* makes a 720p H.264 copy on the HA host that messengers and older phones accept.
+plays the video. *Share* makes a 720p H.264 copy on the HA host that messengers and older phones accept. The card
+plays that copy by itself on devices that cannot play the original, which is H.265 in up to 4K; preparing it takes
+a moment. This needs the recording in the local archive.
 
 ```yaml
 type: custom:kiwibit-events-card
@@ -156,9 +160,9 @@ The cards speak English and German, following the user's Home Assistant language
   Do not run two Home Assistant instances on one account; they sign each other out.
 - **Cloud only.** Everything goes through the Kiwibit cloud; the camera is not reached locally.
 - **Live view needs H.265 over WebRTC** in the browser or app showing it.
-- **Battery.** Live view and the live card's refresh wake the camera.
-- **Sharing on small hosts.** Preparing the share copy re-encodes and can take much longer on a Raspberry Pi
-  than on a desktop.
+- **Battery.** Live view wakes the camera, and so does the live card with `auto: true`.
+- **Small hosts.** The copy for sharing, and for devices that cannot play the original, is re-encoded. That can take
+  much longer on a Raspberry Pi than on a desktop.
 
 ## Removing
 

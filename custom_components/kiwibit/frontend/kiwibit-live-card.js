@@ -20,7 +20,7 @@ const TEXT = {
   },
 };
 const NO_VIDEO_MS = 20000;
-// Automatic mode (auto: false turns it off): a few seconds of live view now and then for a fresh picture.
+// Automatic mode (only with auto: true): a few seconds of live view now and then for a fresh picture.
 // Never longer: according to Kiwibit the camera records nothing during a live view, so no visits would be counted.
 const LIVE_MS = 285000; // just under the limit in Home Assistant (LIVE_MAX_S)
 const BRIEF_MS = 4000;
@@ -30,7 +30,7 @@ const MIN_BATTERY = 15;
 class KiwibitLiveCard extends HTMLElement {
   setConfig(config) {
     if (!config || !config.camera) throw new Error("camera is required");
-    this._config = { resolution: "1280x720", auto: true, refresh_minutes: 5, ...config };
+    this._config = { resolution: "1280x720", auto: false, refresh_minutes: 5, ...config };
     this._build();
   }
 

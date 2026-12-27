@@ -122,8 +122,7 @@ class KiwibitCamera(KiwibitEntity, Camera):
             if session_id not in self._pending:
                 _LOGGER.debug("Live session %s closed while the relay was starting", session_id)
                 return
-        link = CameraLink(self.coordinator.api, self.serial, awake=bool(self.cam.device.get("awake")),
-                          codec=str(self.cam.device.get("codec") or ""))
+        link = CameraLink(self.coordinator.api, self.serial, codec=str(self.cam.device.get("codec") or ""))
         self._links[session_id] = link
 
         @callback

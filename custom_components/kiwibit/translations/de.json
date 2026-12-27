@@ -493,7 +493,7 @@
           "max_gb": "Speicherlimit"
         },
         "data_description": {
-          "record": "Ereignisse werden etwa eine Minute nach ihrem Ende aus der Cloud geladen. Die Aufnahme von Live-Ansichten läuft über go2rtc und kann bei Kiwibit-Kameras schwarz bleiben.",
+          "record": "Ereignisse werden etwa eine Minute nach ihrem Ende aus der Cloud geladen. Live-Ansichten werden nur aufgenommen, wenn sie mit dem Kamera-Player von Home Assistant geöffnet werden, nicht mit der Kiwibit-Live-Karte; das Bild kann dann schwarz bleiben.",
           "retention_days": "Ältere Aufnahmen werden gelöscht. Beim Verkürzen werden die bereits älteren sofort gelöscht. Mit \"Für immer\" bleiben sie, bis du sie aus dem Ordner config/kiwibit löschst. Gesperrte Aufnahmen bleiben.",
           "max_gb": "Darüber werden die ältesten Aufnahmen zuerst gelöscht. Gesperrte Aufnahmen (Schloss in der Ereigniskarte) werden nie automatisch gelöscht, zählen aber zur Größe. 0 = kein Limit."
         }

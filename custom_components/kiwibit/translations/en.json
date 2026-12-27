@@ -493,7 +493,7 @@
           "max_gb": "Storage limit"
         },
         "data_description": {
-          "record": "Events are downloaded from the cloud about a minute after they end. Recording live views goes through go2rtc and may stay black with Kiwibit cameras.",
+          "record": "Events are downloaded from the cloud about a minute after they end. Live views are recorded only when opened with Home Assistant's own camera player, not with the Kiwibit live card; the picture may then stay black.",
           "retention_days": "Older recordings are deleted. Shortening it deletes the ones already past the limit right away. With \"Forever\" they stay until you delete them from the config/kiwibit folder. Locked recordings stay.",
           "max_gb": "Above this size the oldest recordings are deleted first. Locked recordings (padlock in the events card) are never deleted automatically and count towards the size. 0 = no limit."
         }

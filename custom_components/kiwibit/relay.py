@@ -380,8 +380,7 @@ class KiwibitWhepView(HomeAssistantView):
             raise web.HTTPNotFound
         offer = await request.text()
         await self.relay.close_link(serial)
-        link = CameraLink(coord.api, serial, awake=bool(cam.device.get("awake")),
-                          codec=str(cam.device.get("codec") or ""))
+        link = CameraLink(coord.api, serial, codec=str(cam.device.get("codec") or ""))
         self.relay.links[serial] = link
         candidates: list[dict] = []
         last = asyncio.Event()

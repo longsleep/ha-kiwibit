@@ -17,9 +17,9 @@ views:
         cards:
           - type: custom:kiwibit-live-card
             camera: camera.garden_feeder
-            # Wakes the camera every 5 minutes for a new picture while the dashboard is visible. That costs battery.
-            # refresh_minutes: 30   # less often
-            # auto: false           # only with the button
+            # Opens the live view by itself for a few seconds, for a new picture. That costs battery.
+            # auto: true
+            # refresh_minutes: 30   # how often, 5 by default
           - type: entities
             title: Statistics
             entities:
